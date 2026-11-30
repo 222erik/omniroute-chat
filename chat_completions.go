@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -61,7 +60,6 @@ func (reqjson ChatCompletionReq) Send(baseURL, APIkey string) (*ChatCompletionRe
 	if err != nil {
 		return nil, errors.New("couldn't marshal json")
 	}
-	fmt.Println(string(reqbyte))
 	req, err := http.NewRequest("POST", baseURL+"/chat/completions", bytes.NewReader(reqbyte))
 	if err != nil {
 		return nil, err

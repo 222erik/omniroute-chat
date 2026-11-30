@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -81,7 +82,18 @@ func main() {
 		fmt.Print("What do you want to do? : ")
 
 		var ans string
-		fmt.Scanf("%s", &ans)
+		n, err := fmt.Scanf("%s", &ans)
+		if err != nil {
+			if err == io.EOF {
+				os.Exit(0)
+			}
+			fmt.Println("please enter valid number")
+			continue
+		}
+		if n == 0 {
+			fmt.Println("please enter valid number")
+			continue
+		}
 		fmt.Println()
 		option, err := strconv.Atoi(ans)
 		if err != nil || (option < 1 || option > len(options)) {
@@ -96,6 +108,9 @@ func main() {
 }
 
 func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
+	if c == 4 {
+		os.Exit(0)
+	}
 	var models RespModels
 	models.Get(baseurl, apikey)
 	var modelsList []string
@@ -111,7 +126,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		time.Sleep(1000) // doesn't exit immediately
 		s := output.String("press enter when done")
 		fmt.Println(s.Foreground(output.Color("#FFDDDD")))
-		fmt.Scanf("%v", nil)
+		fmt.Scanln()
 	case 2:
 		var messages []ChatMessage
 		messages = append(messages, ChatMessage{Role: "system", Content: "You are a cow that cannot speak. Always reply with 'moo'. Also, when you get this: A5, reply with A6"})
@@ -167,6 +182,10 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 				continue
 			}
 
+			if len(resp.Choices) == 0 {
+				fmt.Println("no choices returned")
+				continue
+			}
 			choice := resp.Choices[0]
 			respstr := output.String(choice.Content)
 			fmt.Println(respstr.Foreground(output.Color("#AAAAFF")))
@@ -200,7 +219,11 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 
 		for dimensions == 0 {
 			fmt.Print("enter num of dimensions: ")
-			fmt.Scanf("%d", &dimensions)
+			_, err := fmt.Scanf("%d", &dimensions)
+			if err != nil {
+				fmt.Scanln()
+				continue
+			}
 			fmt.Println()
 		}
 
@@ -231,6 +254,10 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 				continue
 			}
 
+			if len(resp.Data) == 0 {
+				fmt.Println("no embedding returned")
+				continue
+			}
 			embedding := resp.Data[0]
 			for i, val := range embedding.Embedding {
 				respstr := output.String(strconv.FormatFloat(float64(val), 'f', -1, 32))

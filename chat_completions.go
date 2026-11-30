@@ -9,21 +9,22 @@ import (
 	"time"
 )
 
-// these two aren't used
-type chatDevSystemUserFuncMessage struct {
-	Role    string `json:"role"` // system, developer, user, function
-	Content string `json:"content"`
-	Name    string `json:"name"` // your name
-}
-type chatAssistantMessage struct {
-	Content string `json:"content"`
-	Role    string `json:"role"` // always 'assistant'
-	Refusal string `json:"refusal"`
-}
-
 type ChatMessage struct {
 	Content string `json:"content"`
 	Role    string `json:"role"`
+	Name    string `json:"name"`
+	// Refusal and toolcalls can only belong to the assistant
+	Refusal   string `json:"refusal"`
+	ToolCalls []struct {
+		ID       string `json:"id"`
+		Type     string `json:"type"`
+		Function struct {
+			Arguments string `json:"arguments"`
+			Name      string `json:"name"`
+		} `json:"function"`
+	}
+	// messages with role 'tool'
+	ToolCallID string `json:"tool_call_id"`
 }
 
 type ChatCompletionReq struct {

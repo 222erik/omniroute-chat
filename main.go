@@ -129,17 +129,34 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		fmt.Scanln()
 	case 2:
 		var messages []ChatMessage
-		messages = append(messages, ChatMessage{Role: "system", Content: "You are a helpful assistant."})
+		content := "You are a helpful assistant."
+		messages = append(messages, ChatMessage{Role: "system", Content: &content})
 		var model string
 		resoning := "none"
 		stream := false
-		temperature := 1
+		temperature := float32(1)
 		toolusage := "auto"
 		verbosity := "low"
 
-		additionToolParamsProperties := []any{struct{ParamDesc ParameterDesc `json:"x"`}{Type: "int32", Desc: "first number"}, struct{ParamDesc ParameterDesc `json:"y"`}{Type: "int32", Desc: "second number"}}
-		additionToolParams := Parameters{Type: "object", Required: []string{"x", "y"}, AdditionalProperties: false, Properties: additionToolParamsProperties }
-		additionTool := Tool{Name: "addition", Description: "add two numbers", Strict: false, Type: "function", Parameters: additionToolParams}
+		additionToolParamsProperties := map[string]ParameterDesc{
+			"x": {Type: "number", Description: "first number"},
+			"y": {Type: "number", Description: "second number"},
+		}
+		additionToolParams := Parameters{
+			Type:                 "object",
+			Required:             []string{"x", "y"},
+			AdditionalProperties: false,
+			Properties:           additionToolParamsProperties,
+		}
+		additionTool := Tool{
+			Type: "function",
+			Function: ToolFuncDef{
+				Name:        "addition",
+				Description: "add two numbers",
+				Parameters:  additionToolParams,
+				Strict:      false,
+			},
+		}
 
 		for {
 			fmt.Print("Enter model ID: ")
@@ -157,8 +174,8 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		req.Model = model
 		req.ReasoningEffort = resoning
 		req.Stream = stream
-		req.Temperature = float32(temperature)
-		req.ToolUsage = toolusage
+		req.Temperature = &temperature
+		req.ToolChoice = toolusage
 		req.Verbosity = verbosity
 		req.Messages = messages
 		req.Tools = []Tool{additionTool}
@@ -177,7 +194,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			if prompt == "exit" {
 				break
 			}
-			messages = append(messages, ChatMessage{Role: "user", Content: prompt})
+			messages = append(messages, ChatMessage{Role: "user", Content: &prompt})
 			req.Messages = messages
 
 			resp, err := req.Send(baseurl, apikey)
@@ -192,17 +209,21 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 				continue
 			}
 			choice := resp.Choices[0]
-			respstr := output.String(choice.Content)
+			contentStr := ""
+			if choice.Message.Content != nil {
+				contentStr = *choice.Message.Content
+			}
+			respstr := output.String(contentStr)
 			fmt.Println(respstr.Foreground(output.Color("#AAAAFF")))
 			fmt.Println(output.String(fmt.Sprintf("model: %s", resp.Model)).Foreground(output.Color("#DDFFDD")))
 			fmt.Println(output.String(fmt.Sprintf("done because: %s", choice.FinishReason)).Foreground(output.Color("#DDFFDD")))
 			fmt.Println(output.String("usage:").Foreground(output.Color("#DDFFDD")))
 			fmt.Println(output.String(fmt.Sprintf("prompt: %d tokens", resp.Usage.PromptTokens)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String(fmt.Sprintf("completion: %d tokens", resp.Usage.CompletionsTokens)).Foreground(output.Color("#DDFFDD")))
+			fmt.Println(output.String(fmt.Sprintf("completion: %d tokens", resp.Usage.CompletionTokens)).Foreground(output.Color("#DDFFDD")))
 			fmt.Println(output.String(fmt.Sprintf("total: %d tokens", resp.Usage.TotalTokens)).Foreground(output.Color("#DDFFDD")))
 			fmt.Println()
 
-			messages = append(messages, choice.ChatMessage)
+			messages = append(messages, choice.Message)
 		}
 	case 3:
 		model := "ollama-local/embeddinggemma"

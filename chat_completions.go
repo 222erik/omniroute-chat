@@ -14,29 +14,32 @@ import (
 // the 'tools' define the tool's Usage
 // the 'ToolCalls' is when the assistant have called a tool
 // the 'content' with role 'tool' is the returned by the tool
+
 type ChatMessage struct {
-	Content string `json:"content"`
-	Role    string `json:"role"`
-	Name    string `json:"name"`
-	// Refusal and toolcalls can only belong to the assistant
-	Refusal   string `json:"refusal"`
-	ToolCalls []struct {
-		ID       string `json:"id"`
-		Type     string `json:"type"`
-		Function struct {
-			Arguments string `json:"arguments"`
-			Name      string `json:"name"`
-		} `json:"function"`
-	}
-	// messages with role 'tool'
-	ToolCallID string `json:"tool_call_id"`
+	Content    *string    `json:"content"`
+	Role       string     `json:"role"`
+	Name       string     `json:"name,omitempty"`
+	Refusal    string     `json:"refusal,omitempty"`
+	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
 }
 
-// example of tool
+type ToolCall struct {
+	ID       string       `json:"id"`
+	Type     string       `json:"type"`
+	Function ToolCallFunc `json:"function"`
+}
+
+type ToolCallFunc struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
+}
+
+// example of tool:
 // {
 //     "type": "function",
 //     "name": "get_horoscope",
-//     "strict": True,
+//     "strict": true,
 //     "description": "Get today's horoscope for an astrological sign.",
 //     "parameters": {
 //         "type": "object",
@@ -47,40 +50,43 @@ type ChatMessage struct {
 //             },
 //         },
 //         "required": ["sign"],
-//         "additionalProperties": False,
+//         "additionalProperties": false,
 //     },
-// },
+// }
 
 type Tool struct {
-	Function struct {
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		Parameters  `json:"parameters"`
-		Strict      bool `json:"strict"`
-	} `json:"function"`
-	Type string `json:"type"` // always 'function'
+	Type     string      `json:"type"`
+	Function ToolFuncDef `json:"function"`
+}
+
+type ToolFuncDef struct {
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	Parameters  Parameters `json:"parameters"`
+	Strict      bool       `json:"strict,omitempty"`
 }
 
 type Parameters struct {
-	Type                 string   `json:"type"`       // always "object"
-	Properties           any      `json:"properties"` // example: "x": {"type": "string", "description": "a value"}. The properties of a parameter is at the ParameterDesc struct
-	Required             []string `json:"required"`   // the required params
-	AdditionalProperties bool     `json:"additionalProperties"`
+	Type                 string                   `json:"type"`
+	Properties           map[string]ParameterDesc `json:"properties"`
+	Required             []string                 `json:"required,omitempty"`
+	AdditionalProperties bool                     `json:"additionalProperties,omitempty"`
 }
 
 type ParameterDesc struct {
-	Type string `json:"type"`
-	Desc string `json:"description"`
+	Type        string   `json:"type"`
+	Description string   `json:"description,omitempty"`
+	Enum        []string `json:"enum,omitempty"`
 }
 
 type ChatCompletionReq struct {
 	Model           string        `json:"model"`
-	ReasoningEffort string        `json:"reasoning_effort"` // how much to 'think'
-	Stream          bool          `json:"stream"`           // show the model's response while it's generating
-	Temperature     float32       `json:"temperature"`      // the higher the more random
-	ToolUsage       string        `json:"tool_choice"`      // none, auto, required, or type:function
-	Verbosity       string        `json:"verbosity"`        // low, meduim, high
-	Tools           []Tool        `json:"tools"`
+	ReasoningEffort string        `json:"reasoning_effort,omitempty"`
+	Stream          bool          `json:"stream,omitempty"`
+	Temperature     *float32      `json:"temperature,omitempty"`
+	ToolChoice      any           `json:"tool_choice,omitempty"`
+	Verbosity       string        `json:"verbosity,omitempty"`
+	Tools           []Tool        `json:"tools,omitempty"`
 	Messages        []ChatMessage `json:"messages"`
 }
 
@@ -88,15 +94,15 @@ type ChatCompletionResp struct {
 	Id    string `json:"id"`
 	Model string `json:"model"`
 	Usage struct {
-		CompletionsTokens int `json:"completion_tokens"`
-		PromptTokens      int `json:"prompt_tokens"`
-		TotalTokens       int `json:"total_tokens"`
-	}
-	Choices []struct { // every choice is a generated message my the model
-		FinishReason string `json:"finish_reason"` // 'stop' for successful
-		Index        int    `json:"index"`
-		ChatMessage  `json:"message"`
-	}
+		CompletionTokens int `json:"completion_tokens"`
+		PromptTokens     int `json:"prompt_tokens"`
+		TotalTokens      int `json:"total_tokens"`
+	} `json:"usage"`
+	Choices []struct {
+		FinishReason string      `json:"finish_reason"`
+		Index        int         `json:"index"`
+		Message      ChatMessage `json:"message"`
+	} `json:"choices"`
 }
 
 func (reqjson ChatCompletionReq) Send(baseURL, APIkey string) (*ChatCompletionResp, error) {

@@ -32,23 +32,32 @@ type ChatMessage struct {
 	ToolCallID string `json:"tool_call_id"`
 }
 
+type Tool struct {
+	Function struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+		Parameters `json:"parameters"`
+		Strict      bool   `json:"strict"`
+	} `json:"function"`
+	Type string `json:"type"` // always 'function'
+}
+
+type Parameters struct {
+	Type string `json:"type"` // always "object"
+	Properties any `json:"properties"` // example: "x": {"type": "string", "description": "a value"}
+	Required []string `json:"required"` // the required params
+	AdditionalProperties bool `json:"additionalProperties"`
+}
+
 type ChatCompletionReq struct {
-	Model           string  `json:"model"`
-	ReasoningEffort string  `json:"reasoning_effort"` // how much to 'think'
-	Stream          bool    `json:"stream"`           // show the model's response while it's generating
-	Temperature     float32 `json:"temperature"`      // the higher the more random
-	ToolUsage       string  `json:"tool_choice"`      // none, auto, required, or type:function
-	Verbosity       string  `json:"verbosity"`        // low, meduim, high
-	Tools           []struct {
-		Function struct {
-			Name        string `json:"name"`
-			Description string `json:"description"`
-			Parameters  string `json:"parameters"`
-			Strict      bool   `json:"strict"`
-		} `json:"function"`
-		Type string `json:"tyoe"` // always 'function'
-	} `json:"tools"`
-	Messages []ChatMessage `json:"messages"`
+	Model           string        `json:"model"`
+	ReasoningEffort string        `json:"reasoning_effort"` // how much to 'think'
+	Stream          bool          `json:"stream"`           // show the model's response while it's generating
+	Temperature     float32       `json:"temperature"`      // the higher the more random
+	ToolUsage       string        `json:"tool_choice"`      // none, auto, required, or type:function
+	Verbosity       string        `json:"verbosity"`        // low, meduim, high
+	Tools           []Tool        `json:"tools"`
+	Messages        []ChatMessage `json:"messages"`
 }
 
 type ChatCompletionResp struct {

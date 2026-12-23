@@ -129,12 +129,12 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		fmt.Scanln()
 	case 2:
 		var messages []ChatMessage
-		messages = append(messages, ChatMessage{Role: "system", Content: "You are a cow that cannot speak. Always reply with 'moo'. Also, when you get this: A5, reply with A6"})
+		messages = append(messages, ChatMessage{Role: "system", Content: "You are a helpful assistant."})
 		var model string
 		resoning := "none"
 		stream := false
 		temperature := 1
-		toolusage := "none"
+		toolusage := "auto"
 		verbosity := "low"
 
 		for {
@@ -205,7 +205,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		var dimensions int
 		format := "float"
 
-		for autoselect == false {
+		for !autoselect {
 			fmt.Print("Enter model ID: ")
 			fmt.Scanf("%s", &model)
 			if !slices.Contains(modelsList, model) {

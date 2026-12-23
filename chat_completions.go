@@ -32,21 +32,45 @@ type ChatMessage struct {
 	ToolCallID string `json:"tool_call_id"`
 }
 
+// example of tool
+// {
+//     "type": "function",
+//     "name": "get_horoscope",
+//     "strict": True,
+//     "description": "Get today's horoscope for an astrological sign.",
+//     "parameters": {
+//         "type": "object",
+//         "properties": {
+//             "sign": {
+//                 "type": "string",
+//                 "description": "An astrological sign like Taurus or Aquarius",
+//             },
+//         },
+//         "required": ["sign"],
+//         "additionalProperties": False,
+//     },
+// },
+
 type Tool struct {
 	Function struct {
 		Name        string `json:"name"`
 		Description string `json:"description"`
-		Parameters `json:"parameters"`
-		Strict      bool   `json:"strict"`
+		Parameters  `json:"parameters"`
+		Strict      bool `json:"strict"`
 	} `json:"function"`
 	Type string `json:"type"` // always 'function'
 }
 
 type Parameters struct {
-	Type string `json:"type"` // always "object"
-	Properties any `json:"properties"` // example: "x": {"type": "string", "description": "a value"}
-	Required []string `json:"required"` // the required params
-	AdditionalProperties bool `json:"additionalProperties"`
+	Type                 string   `json:"type"`       // always "object"
+	Properties           any      `json:"properties"` // example: "x": {"type": "string", "description": "a value"}. The properties of a parameter is at the ParameterDesc struct
+	Required             []string `json:"required"`   // the required params
+	AdditionalProperties bool     `json:"additionalProperties"`
+}
+
+type ParameterDesc struct {
+	Type string `json:"type"`
+	Desc string `json:"description"`
 }
 
 type ChatCompletionReq struct {

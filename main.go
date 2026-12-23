@@ -137,6 +137,10 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		toolusage := "auto"
 		verbosity := "low"
 
+		additionToolParamsProperties := []any{struct{ParamDesc ParameterDesc `json:"x"`}{Type: "int32", Desc: "first number"}, struct{ParamDesc ParameterDesc `json:"y"`}{Type: "int32", Desc: "second number"}}
+		additionToolParams := Parameters{Type: "object", Required: []string{"x", "y"}, AdditionalProperties: false, Properties: additionToolParamsProperties }
+		additionTool := Tool{Name: "addition", Description: "add two numbers", Strict: false, Type: "function", Parameters: additionToolParams}
+
 		for {
 			fmt.Print("Enter model ID: ")
 			fmt.Scanf("%s", &model)
@@ -157,6 +161,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		req.ToolUsage = toolusage
 		req.Verbosity = verbosity
 		req.Messages = messages
+		req.Tools = []Tool{additionTool}
 
 		fmt.Println("type 'exit' to quit")
 		scanner := bufio.NewScanner(os.Stdin)

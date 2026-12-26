@@ -137,10 +137,6 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		toolusage := "auto"
 		verbosity := "low"
 
-		additionToolParamsProperties := []any{struct{ParamDesc ParameterDesc `json:"x"`}{Type: "int32", Desc: "first number"}, struct{ParamDesc ParameterDesc `json:"y"`}{Type: "int32", Desc: "second number"}}
-		additionToolParams := Parameters{Type: "object", Required: []string{"x", "y"}, AdditionalProperties: false, Properties: additionToolParamsProperties }
-		additionTool := Tool{Name: "addition", Description: "add two numbers", Strict: false, Type: "function", Parameters: additionToolParams}
-
 		for {
 			fmt.Print("Enter model ID: ")
 			fmt.Scanf("%s", &model)
@@ -152,6 +148,14 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 				break
 			}
 		}
+
+		additionFunctionParamsProperties := map[string]ParameterDesc{
+			"x": ParameterDesc{Type: "int32", Desc: "the first number"},
+			"y": ParameterDesc{Type: "int32", Desc: "the second number"},
+		}
+		additionFunctionParams := Parameters{Type: "object", Required: []string{"x", "y"}, Properties: additionFunctionParamsProperties}
+		additionFunction := ToolFunciton{Name: "addition", Description: "adds two integers", Strict: true, Parameters: additionFunctionParams}
+		additionTool := Tool{Type: "function", Function: additionFunction}
 
 		var req ChatCompletionReq
 		req.Model = model
@@ -203,6 +207,10 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			fmt.Println()
 
 			messages = append(messages, choice.ChatMessage)
+			if choice.FinishReason == "tool_calls" {
+				fmt.Println("toll call:")
+				fmt.Println(messages[len(messages)-1])
+			}
 		}
 	case 3:
 		model := "ollama-local/embeddinggemma"

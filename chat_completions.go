@@ -17,19 +17,22 @@ import (
 type ChatMessage struct {
 	Content string `json:"content"`
 	Role    string `json:"role"`
-	Name    string `json:"name"`
+	Name    string `json:"name,omitempty"`
 	// Refusal and toolcalls can only belong to the assistant
-	Refusal   string `json:"refusal"`
-	ToolCalls []struct {
-		ID       string `json:"id"`
-		Type     string `json:"type"`
-		Function struct {
-			Arguments string `json:"arguments"`
-			Name      string `json:"name"`
-		} `json:"function"`
-	}
-	// messages with role 'tool'
-	ToolCallID string `json:"tool_call_id"`
+	Refusal    string     `json:"refusal,omitempty"`
+	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"` // messages with role 'tool'
+}
+
+type ToolCall struct {
+	ID       string           `json:"id"`
+	Type     string           `json:"type"` // always 'function'
+	Function ToolCallFunction `json:"function"`
+}
+
+type ToolCallFunction struct {
+	Arguments string `json:"arguments"`
+	Name      string `json:"name"`
 }
 
 // example of tool
@@ -52,20 +55,22 @@ type ChatMessage struct {
 // },
 
 type Tool struct {
-	Function struct {
-		Name        string `json:"name"`
-		Description string `json:"description"`
-		Parameters  `json:"parameters"`
-		Strict      bool `json:"strict"`
-	} `json:"function"`
-	Type string `json:"type"` // always 'function'
+	Type     string       `json:"type"` // always 'function'
+	Function ToolFunciton `json:"function"`
+}
+
+type ToolFunciton struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Parameters  `json:"parameters,omitempty"`
+	Strict      bool `json:"strict"`
 }
 
 type Parameters struct {
-	Type                 string   `json:"type"`       // always "object"
-	Properties           any      `json:"properties"` // example: "x": {"type": "string", "description": "a value"}. The properties of a parameter is at the ParameterDesc struct
-	Required             []string `json:"required"`   // the required params
-	AdditionalProperties bool     `json:"additionalProperties"`
+	Type                 string                   `json:"type"`                 // always "object"
+	Properties           map[string]ParameterDesc `json:"properties"`           // example: "x": {"type": "string", "description": "a value"}. The properties of a parameter is at the ParameterDesc struct
+	Required             []string                 `json:"required"`             // the required params
+	AdditionalProperties bool                     `json:"additionalProperties"` // false
 }
 
 type ParameterDesc struct {

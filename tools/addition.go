@@ -9,12 +9,11 @@ type AdditionToolParams struct {
 
 type AdditionTool struct {
 	Tool
-	Input  ToolCall
 	params AdditionToolParams
 }
 
-func (a AdditionTool) Execute() (any, error) {
-	err := json.Unmarshal([]byte(a.Input.Function.Arguments), &a.params)
+func (a AdditionTool) Execute(tc ToolCall) (any, error) {
+	err := json.Unmarshal([]byte(tc.Function.Arguments), &a.params)
 	if err != nil {
 		return 0, err
 	}

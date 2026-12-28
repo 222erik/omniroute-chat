@@ -31,7 +31,7 @@ type ToolCallFunction struct {
 // },
 
 type AgentTool interface {
-	Execute() (any, error) // executes the tool
+	Execute(ToolCall) (any, error) // executes the tool
 }
 
 type Tool struct {
@@ -58,7 +58,9 @@ type ParameterDesc struct {
 	Desc string `json:"description"`
 }
 
-func GetTools() ([]Tool, []AgentTool) {
+func GetTools() ([]Tool, map[string]AgentTool) {
 	addition := NewAdditionTool()
-	return []Tool{addition.Tool}, []AgentTool{addition}
+	return []Tool{addition.Tool}, map[string]AgentTool{
+		"addition": addition,
+	}
 }

@@ -138,7 +138,6 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		toolusage := "auto"
 		verbosity := "low"
 		tools, agentTools := tools.GetTools()
-		_ = agentTools
 
 		for {
 			fmt.Print("Enter model ID: ")
@@ -164,21 +163,24 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 
 		fmt.Println("type 'exit' to quit")
 		scanner := bufio.NewScanner(os.Stdin)
+		expectingPrompt := true
 		for {
-			s := output.String(">>> ")
-			fmt.Print(s.Foreground(output.Color("#FFDDDD")))
-			var prompt string
-			scanner.Scan()
-			prompt = scanner.Text()
-			if prompt == "" {
-				continue
+			if expectingPrompt {
+				s := output.String(">>> ")
+				fmt.Print(s.Foreground(output.Color("#FFDDDD")))
+				var prompt string
+				scanner.Scan()
+				prompt = scanner.Text()
+				if prompt == "" {
+					continue
+				}
+				if prompt == "exit" {
+					break
+				}
+				messages = append(messages, ChatMessage{Role: "user", Content: prompt})
 			}
-			if prompt == "exit" {
-				break
-			}
-			messages = append(messages, ChatMessage{Role: "user", Content: prompt})
-			req.Messages = messages
 
+			req.Messages = messages
 			resp, err := req.Send(baseurl, apikey)
 			if err != nil {
 				errstr := output.String(err.Error())
@@ -202,9 +204,18 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			fmt.Println()
 
 			messages = append(messages, choice.ChatMessage)
+			expectingPrompt = true
 			if choice.FinishReason == "tool_calls" {
-				fmt.Println("toll call:")
-				fmt.Println(messages[len(messages)-1])
+				toolcalls := messages[len(messages)-1].ToolCalls
+				for _, tc := range toolcalls {
+					fmt.Println(output.String(fmt.Sprintf("called %s tool", tc.Function.Name)).Foreground(output.Color("#888888")))
+					result, err := agentTools[tc.Function.Name].Execute(tc)
+					if err != nil {
+						fmt.Print("error with tool execution!", err)
+					}
+					messages = append(messages, ChatMessage{Content: fmt.Sprint(result), Role: "tool", Name: tc.Function.Name, ToolCallID: tc.ID})
+				}
+				expectingPrompt = false
 			}
 		}
 	case 3:

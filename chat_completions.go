@@ -20,9 +20,10 @@ type ChatMessage struct {
 	Role    string `json:"role"`
 	Name    string `json:"name,omitempty"`
 	// Refusal and toolcalls can only belong to the assistant
-	Refusal    string           `json:"refusal,omitempty"`
-	ToolCalls  []tools.ToolCall `json:"tool_calls,omitempty"`
-	ToolCallID string           `json:"tool_call_id,omitempty"` // messages with role 'tool'
+	Refusal   string           `json:"refusal,omitempty"`
+	ToolCalls []tools.ToolCall `json:"tool_calls,omitempty"`
+	// if role is tool
+	ToolCallID string `json:"tool_call_id,omitempty"`
 }
 
 type ChatCompletionReq struct {

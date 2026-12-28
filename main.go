@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"omniroute-chat/tools"
 	"os"
 	"slices"
 	"strconv"
@@ -136,6 +137,8 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		temperature := 1
 		toolusage := "auto"
 		verbosity := "low"
+		tools, agentTools := tools.GetTools()
+		_ = agentTools
 
 		for {
 			fmt.Print("Enter model ID: ")
@@ -149,14 +152,6 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			}
 		}
 
-		additionFunctionParamsProperties := map[string]ParameterDesc{
-			"x": ParameterDesc{Type: "int32", Desc: "the first number"},
-			"y": ParameterDesc{Type: "int32", Desc: "the second number"},
-		}
-		additionFunctionParams := Parameters{Type: "object", Required: []string{"x", "y"}, Properties: additionFunctionParamsProperties}
-		additionFunction := ToolFunciton{Name: "addition", Description: "adds two integers", Strict: true, Parameters: additionFunctionParams}
-		additionTool := Tool{Type: "function", Function: additionFunction}
-
 		var req ChatCompletionReq
 		req.Model = model
 		req.ReasoningEffort = resoning
@@ -165,7 +160,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		req.ToolUsage = toolusage
 		req.Verbosity = verbosity
 		req.Messages = messages
-		req.Tools = []Tool{additionTool}
+		req.Tools = tools
 
 		fmt.Println("type 'exit' to quit")
 		scanner := bufio.NewScanner(os.Stdin)

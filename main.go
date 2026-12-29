@@ -195,13 +195,6 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			choice := resp.Choices[0]
 			respstr := output.String(choice.Content)
 			fmt.Println(respstr.Foreground(output.Color("#AAAAFF")))
-			fmt.Println(output.String(fmt.Sprintf("model: %s", resp.Model)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String(fmt.Sprintf("done because: %s", choice.FinishReason)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String("usage:").Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String(fmt.Sprintf("prompt: %d tokens", resp.Usage.PromptTokens)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String(fmt.Sprintf("completion: %d tokens", resp.Usage.CompletionsTokens)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println(output.String(fmt.Sprintf("total: %d tokens", resp.Usage.TotalTokens)).Foreground(output.Color("#DDFFDD")))
-			fmt.Println()
 
 			messages = append(messages, choice.ChatMessage)
 			expectingPrompt = true
@@ -216,6 +209,14 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 					messages = append(messages, ChatMessage{Content: fmt.Sprint(result), Role: "tool", Name: tc.Function.Name, ToolCallID: tc.ID})
 				}
 				expectingPrompt = false
+			} else {
+				fmt.Println(output.String(fmt.Sprintf("model: %s", resp.Model)).Foreground(output.Color("#DDFFDD")))
+				fmt.Println(output.String(fmt.Sprintf("done because: %s", choice.FinishReason)).Foreground(output.Color("#DDFFDD")))
+				fmt.Println(output.String("usage:").Foreground(output.Color("#DDFFDD")))
+				fmt.Println(output.String(fmt.Sprintf("prompt: %d tokens", resp.Usage.PromptTokens)).Foreground(output.Color("#DDFFDD")))
+				fmt.Println(output.String(fmt.Sprintf("completion: %d tokens", resp.Usage.CompletionsTokens)).Foreground(output.Color("#DDFFDD")))
+				fmt.Println(output.String(fmt.Sprintf("total: %d tokens", resp.Usage.TotalTokens)).Foreground(output.Color("#DDFFDD")))
+				fmt.Println()
 			}
 		}
 	case 3:

@@ -60,7 +60,9 @@ type ParameterDesc struct {
 
 func GetTools() ([]Tool, map[string]AgentTool) {
 	addition := NewAdditionTool()
-	return []Tool{addition.Tool}, map[string]AgentTool{
+	memory := NewMemoryTool()
+	return []Tool{addition.Tool, memory.Tool}, map[string]AgentTool{
 		"addition": addition,
+		"memory":   memory,
 	}
 }

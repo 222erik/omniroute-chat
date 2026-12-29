@@ -138,7 +138,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 		messages = append(messages, ChatMessage{Role: "system", Content: "You are a helpful assistant."})
 		var model string
 		resoning := "none"
-		stream := false
+		stream := true
 		temperature := 1
 		toolusage := "auto"
 		verbosity := "low"
@@ -188,7 +188,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 					break
 				}
 				if prompt == "clear" {
-					messages = []ChatMessage{{Role: "system", Content: "You are a helpful assistant."}}
+					messages = []ChatMessage{{Role: "system", Content: "You are a helpful assistant. When calling a tool, do NOT call any API, just call your 'local' tool"}}
 					req.Messages = messages
 					fmt.Println(output.String("session cleared").Foreground(output.Color("#DDFFDD")))
 					output.ClearScreen()
@@ -198,7 +198,20 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 			}
 
 			req.Messages = messages
-			resp, err := req.Send(baseurl, apikey)
+			streamed := false
+			var resp *ChatCompletionResp
+			var err error
+			if req.Stream {
+				resp, err = req.SendStream(baseurl, apikey, func(delta string) {
+					streamed = true
+					fmt.Print(output.String(delta).Foreground(output.Color("#AAAAFF")))
+				})
+			} else {
+				resp, err = req.Send(baseurl, apikey)
+			}
+			if streamed {
+				fmt.Println()
+			}
 			if err != nil {
 				errstr := output.String(err.Error())
 				fmt.Println(errstr.Foreground(output.Color("#FF8888")))
@@ -218,8 +231,10 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 				continue
 			}
 			choice := resp.Choices[0]
-			respstr := output.String(choice.Content)
-			fmt.Println(respstr.Foreground(output.Color("#AAAAFF")))
+			if !req.Stream || !streamed {
+				respstr := output.String(choice.Content)
+				fmt.Println(respstr.Foreground(output.Color("#AAAAFF")))
+			}
 
 			messages = append(messages, choice.ChatMessage)
 			expectingPrompt = true

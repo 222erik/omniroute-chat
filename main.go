@@ -171,6 +171,7 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 		req.Tools = tools
 
 		fmt.Println("type 'exit' to quit")
+		fmt.Println("type 'clear' to clear the session")
 		expectingPrompt := true
 		for {
 			if expectingPrompt {
@@ -185,6 +186,13 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufi
 				}
 				if prompt == "exit" {
 					break
+				}
+				if prompt == "clear" {
+					messages = []ChatMessage{{Role: "system", Content: "You are a helpful assistant."}}
+					req.Messages = messages
+					fmt.Println(output.String("session cleared").Foreground(output.Color("#DDFFDD")))
+					output.ClearScreen()
+					continue
 				}
 				messages = append(messages, ChatMessage{Role: "user", Content: prompt})
 			}

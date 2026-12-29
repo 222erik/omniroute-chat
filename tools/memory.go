@@ -16,7 +16,7 @@ type MemoryTool struct {
 	content []string
 }
 
-func (a MemoryTool) Execute(tc ToolCall) (any, error) {
+func (a *MemoryTool) Execute(tc ToolCall) (any, error) {
 	err := json.Unmarshal([]byte(tc.Function.Arguments), &a.params)
 	if err != nil {
 		return 0, err
@@ -34,7 +34,7 @@ func (a MemoryTool) Execute(tc ToolCall) (any, error) {
 	return "that isn't a valid subcommand", fmt.Errorf("no valid subcommand", a.params.Subcommand)
 }
 
-func NewMemoryTool() MemoryTool {
+func NewMemoryTool() *MemoryTool {
 	memoryFunctionParamsProperties := map[string]ParameterDesc{
 		"content":    {Type: "string", Desc: "the new note to remember, used only when adding a new note"},
 		"subcommand": {Type: "string", Desc: "what to actually do. This can be: 'add', 'read', or 'clear'. The add subcommand adds a makes a new note, read reads all the notes, and clear deleted all the notes"},
@@ -42,5 +42,5 @@ func NewMemoryTool() MemoryTool {
 	memoryFunctionParams := Parameters{Type: "object", Required: []string{}, Properties: memoryFunctionParamsProperties}
 	memoryFunction := ToolFunciton{Name: "memory", Description: "The tool for handling notes. Create a new note whenever you need to remember something.", Strict: true, Parameters: memoryFunctionParams}
 	memoryTool := MemoryTool{Tool: Tool{Type: "function", Function: memoryFunction}}
-	return memoryTool
+	return &memoryTool
 }

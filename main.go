@@ -202,9 +202,17 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 				toolcalls := messages[len(messages)-1].ToolCalls
 				for _, tc := range toolcalls {
 					fmt.Println(output.String(fmt.Sprintf("called %s tool", tc.Function.Name)).Foreground(output.Color("#888888")))
-					result, err := agentTools[tc.Function.Name].Execute(tc)
+					tool, ok := agentTools[tc.Function.Name]
+					if !ok {
+						errMsg := fmt.Sprintf("unknown tool: %s", tc.Function.Name)
+						fmt.Println(output.String(errMsg).Foreground(output.Color("#FF8888")))
+						messages = append(messages, ChatMessage{Content: errMsg, Role: "tool", Name: tc.Function.Name, ToolCallID: tc.ID})
+						continue
+					}
+					result, err := tool.Execute(tc)
 					if err != nil {
-						fmt.Print("error with tool execution!", err)
+						fmt.Println(output.String(fmt.Sprintf("error with tool execution: %v", err)).Foreground(output.Color("#FF8888")))
+						result = fmt.Sprintf("tool execution failed: %v", err)
 					}
 					messages = append(messages, ChatMessage{Content: fmt.Sprint(result), Role: "tool", Name: tc.Function.Name, ToolCallID: tc.ID})
 				}

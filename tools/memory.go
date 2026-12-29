@@ -3,6 +3,7 @@ package tools
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 )
 
 type MemoryToolParams struct {
@@ -16,6 +17,31 @@ type MemoryTool struct {
 	content []string
 }
 
+func (a MemoryTool) Save(filename string) {
+	data, err := json.MarshalIndent(a.content, "", "  ")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "couldn't marshal memory:", err)
+		return
+	}
+	if err := os.WriteFile(filename, data, 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, "couldn't save memory:", err)
+	}
+}
+
+func (a *MemoryTool) Restore(filename string) {
+	data, err := os.ReadFile(filename)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "couldn't read memory:", err)
+		return
+	}
+	var content []string
+	if err := json.Unmarshal(data, &content); err != nil {
+		fmt.Fprintln(os.Stderr, "couldn't unmarshal memory:", err)
+		return
+	}
+	a.content = content
+}
+
 func (a *MemoryTool) Execute(tc ToolCall) (any, error) {
 	err := json.Unmarshal([]byte(tc.Function.Arguments), &a.params)
 	if err != nil {
@@ -24,14 +50,17 @@ func (a *MemoryTool) Execute(tc ToolCall) (any, error) {
 	switch a.params.Subcommand {
 	case "add":
 		a.content = append(a.content, a.params.Content)
+		a.Save(".AgentMemory.json")
 		return "added new note", nil
 	case "read":
+		a.Restore(".AgentMemory.json")
 		return a.content, nil
 	case "clear":
 		a.content = []string{}
+		a.Save(".AgentMemory.json")
 		return "all notes are removed", nil
 	}
-	return "that isn't a valid subcommand", fmt.Errorf("no valid subcommand", a.params.Subcommand)
+	return "that isn't a valid subcommand", fmt.Errorf("no valid subcommand: %s", a.params.Subcommand)
 }
 
 func NewMemoryTool() *MemoryTool {

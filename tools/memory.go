@@ -2,6 +2,7 @@ package tools
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 )
@@ -13,7 +14,6 @@ type MemoryToolParams struct {
 
 type MemoryTool struct {
 	Tool
-	params  MemoryToolParams
 	content []string
 }
 
@@ -31,6 +31,10 @@ func (a MemoryTool) Save(filename string) {
 func (a *MemoryTool) Restore(filename string) {
 	data, err := os.ReadFile(filename)
 	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			a.content = []string{}
+			return
+		}
 		fmt.Fprintln(os.Stderr, "couldn't read memory:", err)
 		return
 	}
@@ -43,13 +47,14 @@ func (a *MemoryTool) Restore(filename string) {
 }
 
 func (a *MemoryTool) Execute(tc ToolCall) (any, error) {
-	err := json.Unmarshal([]byte(tc.Function.Arguments), &a.params)
+	var params MemoryToolParams
+	err := json.Unmarshal([]byte(tc.Function.Arguments), &params)
 	if err != nil {
 		return 0, err
 	}
-	switch a.params.Subcommand {
+	switch params.Subcommand {
 	case "add":
-		a.content = append(a.content, a.params.Content)
+		a.content = append(a.content, params.Content)
 		a.Save(".AgentMemory.json")
 		return "added new note", nil
 	case "read":
@@ -60,7 +65,7 @@ func (a *MemoryTool) Execute(tc ToolCall) (any, error) {
 		a.Save(".AgentMemory.json")
 		return "all notes are removed", nil
 	}
-	return "that isn't a valid subcommand", fmt.Errorf("no valid subcommand: %s", a.params.Subcommand)
+	return "that isn't a valid subcommand", fmt.Errorf("no valid subcommand: %s", params.Subcommand)
 }
 
 func NewMemoryTool() *MemoryTool {
@@ -69,7 +74,7 @@ func NewMemoryTool() *MemoryTool {
 		"subcommand": {Type: "string", Desc: "what to actually do. This can be: 'add', 'read', or 'clear'. The add subcommand adds a makes a new note, read reads all the notes, and clear deleted all the notes"},
 	}
 	memoryFunctionParams := Parameters{Type: "object", Required: []string{}, Properties: memoryFunctionParamsProperties}
-	memoryFunction := ToolFunciton{Name: "memory", Description: "The tool for handling notes. Create a new note whenever you need to remember something.", Strict: true, Parameters: memoryFunctionParams}
+	memoryFunction := ToolFunciton{Name: "memory", Description: "The tool for handling notes. Create a new note whenever you need to remember something.", Strict: false, Parameters: memoryFunctionParams}
 	memoryTool := MemoryTool{Tool: Tool{Type: "function", Function: memoryFunction}}
 	return &memoryTool
 }

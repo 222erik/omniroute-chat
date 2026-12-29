@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"omniroute-chat/tools"
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	tenv "github.com/muesli/termenv"
@@ -27,30 +27,41 @@ type RespModels struct {
 	} `json:"data"`
 }
 
-func (r *RespModels) Get(burl, apikey string) {
+func (r *RespModels) Get(burl, apikey string) error {
 	client := &http.Client{
 		Timeout: time.Minute,
 	}
 
 	req, err := http.NewRequest("GET", burl+"/models", nil)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	req.Header.Add("Authorization", "Bearer "+apikey)
 
 	resp, err := client.Do(req)
 	if err != nil {
-		panic(err)
+		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		log.Fatal("staus isn't ok")
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("returned %s: %s", resp.Status, string(body))
 	}
 
-	err = json.NewDecoder(resp.Body).Decode(r)
-	if err != nil {
-		log.Fatal(err)
+	if err := json.NewDecoder(resp.Body).Decode(r); err != nil {
+		return fmt.Errorf("couldn't decode models: %w", err)
 	}
+	return nil
+}
+
+// readLine reads one line from r and trims surrounding whitespace.
+// The boolean is false on EOF with no data.
+func readLine(r *bufio.Reader) (string, bool) {
+	line, err := r.ReadString('\n')
+	if err != nil && line == "" {
+		return "", false
+	}
+	return strings.TrimSpace(line), true
 }
 
 func main() {
@@ -76,24 +87,16 @@ func main() {
 		"Exit",
 	}
 
+	in := bufio.NewReader(os.Stdin)
 	for {
 		for i, s := range options {
 			fmt.Println(strconv.FormatInt(int64(i+1), 10)+".", s)
 		}
 		fmt.Print("What do you want to do? : ")
 
-		var ans string
-		n, err := fmt.Scanf("%s", &ans)
-		if err != nil {
-			if err == io.EOF {
-				os.Exit(0)
-			}
-			fmt.Println("please enter valid number")
-			continue
-		}
-		if n == 0 {
-			fmt.Println("please enter valid number")
-			continue
+		ans, ok := readLine(in)
+		if !ok {
+			os.Exit(0)
 		}
 		fmt.Println()
 		option, err := strconv.Atoi(ans)
@@ -103,17 +106,20 @@ func main() {
 		}
 
 		output.ClearScreen()
-		ExecuteCommand(option, output, BaseURL, APIKey)
+		ExecuteCommand(option, output, BaseURL, APIKey, in)
 		output.ClearScreen()
 	}
 }
 
-func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
+func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string, in *bufio.Reader) {
 	if c == 4 {
 		os.Exit(0)
 	}
 	var models RespModels
-	models.Get(baseurl, apikey)
+	if err := models.Get(baseurl, apikey); err != nil {
+		fmt.Println(output.String("couldn't get models: " + err.Error()).Foreground(output.Color("#FF8888")))
+		return
+	}
 	var modelsList []string
 	leng := len(models.Data)
 	for i := range leng {
@@ -124,10 +130,9 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		for i := range leng {
 			fmt.Println(modelsList[leng-i-1])
 		}
-		time.Sleep(1000) // doesn't exit immediately
 		s := output.String("press enter when done")
 		fmt.Println(s.Foreground(output.Color("#FFDDDD")))
-		fmt.Scanln()
+		readLine(in)
 	case 2:
 		var messages []ChatMessage
 		messages = append(messages, ChatMessage{Role: "system", Content: "You are a helpful assistant."})
@@ -141,7 +146,11 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 
 		for {
 			fmt.Print("Enter model ID: ")
-			fmt.Scanf("%s", &model)
+			line, ok := readLine(in)
+			if !ok {
+				return
+			}
+			model = line
 			if !slices.Contains(modelsList, model) {
 				fmt.Println("sorry, that isn't an available model")
 				continue
@@ -162,15 +171,15 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 		req.Tools = tools
 
 		fmt.Println("type 'exit' to quit")
-		scanner := bufio.NewScanner(os.Stdin)
 		expectingPrompt := true
 		for {
 			if expectingPrompt {
 				s := output.String(">>> ")
 				fmt.Print(s.Foreground(output.Color("#FFDDDD")))
-				var prompt string
-				scanner.Scan()
-				prompt = scanner.Text()
+				prompt, ok := readLine(in)
+				if !ok {
+					break
+				}
 				if prompt == "" {
 					continue
 				}
@@ -185,11 +194,19 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			if err != nil {
 				errstr := output.String(err.Error())
 				fmt.Println(errstr.Foreground(output.Color("#FF8888")))
+				if expectingPrompt && len(messages) > 1 {
+					messages = messages[:len(messages)-1]
+				}
+				expectingPrompt = true
 				continue
 			}
 
 			if len(resp.Choices) == 0 {
 				fmt.Println("no choices returned")
+				if expectingPrompt && len(messages) > 1 {
+					messages = messages[:len(messages)-1]
+				}
+				expectingPrompt = true
 				continue
 			}
 			choice := resp.Choices[0]
@@ -235,7 +252,11 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 
 		for !autoselect {
 			fmt.Print("Enter model ID: ")
-			fmt.Scanf("%s", &model)
+			line, ok := readLine(in)
+			if !ok {
+				return
+			}
+			model = line
 			if !slices.Contains(modelsList, model) {
 				fmt.Println("sorry, that isn't an available model")
 				continue
@@ -245,13 +266,18 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 			}
 		}
 
-		for dimensions == 0 {
+		for dimensions <= 0 {
 			fmt.Print("enter num of dimensions: ")
-			_, err := fmt.Scanf("%d", &dimensions)
-			if err != nil {
-				fmt.Scanln()
+			line, ok := readLine(in)
+			if !ok {
+				return
+			}
+			d, err := strconv.Atoi(line)
+			if err != nil || d <= 0 {
+				fmt.Println("please enter a positive number")
 				continue
 			}
+			dimensions = d
 			fmt.Println()
 		}
 
@@ -262,16 +288,19 @@ func ExecuteCommand(c int, output *tenv.Output, baseurl, apikey string) {
 
 		fmt.Println("type 'exit' to quit")
 		fmt.Println("enter text to embed")
-		scanner := bufio.NewScanner(os.Stdin)
 
 		for {
 			s := output.String(">>> ")
 			fmt.Print(s.Foreground(output.Color("#FFDDDD")))
-			var prompt string
-			scanner.Scan()
-			prompt = scanner.Text()
+			prompt, ok := readLine(in)
+			if !ok {
+				break
+			}
 			if prompt == "exit" {
 				break
+			}
+			if prompt == "" {
+				continue
 			}
 			req.Prompt = prompt
 
